@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Games Country + Room Wonder Wheel</title>
+  <style>
+    :root {
+      --maroon: #6b0f1a;
+      --dark: #111111;
+      --gold: #f6c85f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(246, 200, 95, 0.25), transparent 35%),
+        linear-gradient(135deg, #140b0d 0%, #2a0f16 45%, #050505 100%);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(1180px, 100%);
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 28px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.35);
+      backdrop-filter: blur(12px);
+    }
+
+    .wheel-panel {
+      padding: 28px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 4vw, 3.7rem);
+      letter-spacing: -1px;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: rgba(255,255,255,0.78);
+      font-size: 1.05rem;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: min(640px, 88vw);
+      aspect-ratio: 1;
+      margin: 0 auto 22px;
+      display: grid;
+      place-items: center;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      width: 0;
+      height: 0;
+      border-left: 22px solid transparent;
+      border-right: 22px solid transparent;
+      border-top: 42px solid var(--gold);
+      filter: drop-shadow(0 5px 5px rgba(0,0,0,0.35));
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow:
+        inset 0 0 0 10px rgba(255,255,255,0.18),
+        0 18px 45px rgba(0,0,0,0.45);
+      background: white;
+    }
+
+    .hub {
+      position: absolute;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff 0%, #f0f0f0 55%, #cfcfcf 100%);
+      border: 8px solid var(--maroon);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: var(--maroon);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.35);
+      z-index: 4;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 24px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: white;
+      background: linear-gradient(135deg, var(--maroon), #b21f32);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.25);
+      transition: transform .15s ease, filter .15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    button.secondary {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+
+    .side-panel { padding: 26px; }
+
+    .result-card {
+      background: linear-gradient(135deg, rgba(246, 200, 95, 0.22), rgba(255,255,255,0.08));
+      border: 1px solid rgba(246, 200, 95, 0.35);
+      border-radius: 24px;
+      padding: 24px;
+      margin-bottom: 18px;
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .label {
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-size: .78rem;
+      color: var(--gold);
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    #result {
+      font-size: clamp(2rem, 4vw, 3.35rem);
+      font-weight: 900;
+      line-height: 1;
+      margin: 0;
+    }
+
+    #roomResult {
+      margin-top: 12px;
+      font-size: clamp(1.8rem, 3vw, 2.7rem);
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    #region {
+      margin-top: 10px;
+      font-size: 1.05rem;
+      color: rgba(255,255,255,0.76);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 2rem;
+      color: var(--gold);
+    }
+
+    .history {
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .history h2 {
+      margin: 0 0 10px;
+      font-size: 1.1rem;
+      color: var(--gold);
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 8px;
+      font-size: .94rem;
+    }
+
+    .pair span:last-child {
+      color: var(--gold);
+      font-weight: 900;
+    }
+
+    .small {
+      margin-top: 14px;
+      color: rgba(255,255,255,0.66);
+      font-size: .87rem;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .side-panel { order: -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel wheel-panel">
+      <h1>Country + Room Wheel</h1>
+      <p class="subtitle">Spin to randomly pair a Global Games country with a room.</p>
+
+      <div class="wheel-wrap">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="900" height="900"></canvas>
+        <div class="hub">Spin</div>
+      </div>
+
+      <div class="controls">
+        <button id="spinBtn">SPIN & PAIR</button>
+        <button class="secondary" id="resetBtn">Reset</button>
+        <button class="secondary" id="exportBtn">Export CSV</button>
+      </div>
+    </section>
+
+    <aside class="panel side-panel">
+      <div class="result-card">
+        <div class="label">Latest Pairing</div>
+        <p id="result">Ready?</p>
+        <div id="roomResult">Room —</div>
+        <div id="region">Click spin to begin.</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <strong id="countriesLeft">34</strong>
+          Countries left
+        </div>
+        <div class="stat">
+          <strong id="roomsLeft">34</strong>
+          Rooms left
+        </div>
+      </div>
+
+      <div class="history">
+        <h2>Pairing List</h2>
+        <div id="pairList">
+          <div class="small">No pairings yet.</div>
+        </div>
+      </div>
+
+      <div class="small">
+        All countries and rooms will now pair perfectly one-to-one.
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const originalCountries = [
+      { name: "United States", region: "Americas" },
+      { name: "Canada", region: "Americas" },
+      { name: "Mexico", region: "Americas" },
+      { name: "Chile", region: "Americas" },
+
+      { name: "United Kingdom", region: "Europe" },
+      { name: "Norway", region: "Europe" },
+      { name: "France", region: "Europe" },
+      { name: "Denmark", region: "Europe" },
+      { name: "Germany", region: "Europe" },
+      { name: "Finland", region: "Europe" },
+      { name: "Italy", region: "Europe" },
+      { name: "Ireland", region: "Europe" },
+      { name: "Spain", region: "Europe" },
+      { name: "Portugal", region: "Europe" },
+      { name: "Netherlands", region: "Europe" },
+      { name: "Poland", region: "Europe" },
+      { name: "Belgium", region: "Europe" },
+      { name: "Czech Republic", region: "Europe" },
+      { name: "Switzerland", region: "Europe" },
+      { name: "Luxembourg", region: "Europe" },
+      { name: "Austria", region: "Europe" },
+      { name: "Iceland", region: "Europe" },
+      { name: "Sweden", region: "Europe" },
+      { name: "Greece", region: "Europe" },
+      { name: "Türkiye", region: "Europe" },
+
+      { name: "Japan", region: "Asia / Oceania / Middle East" },
+      { name: "South Korea", region: "Asia / Oceania / Middle East" },
+      { name: "Singapore", region: "Asia / Oceania / Middle East" },
+      { name: "Australia", region: "Asia / Oceania / Middle East" },
+      { name: "New Zealand", region: "Asia / Oceania / Middle East" },
+      { name: "Israel", region: "Asia / Oceania / Middle East" },
+      { name: "United Arab Emirates", region: "Asia / Oceania / Middle East" },
+      { name: "Qatar", region: "Asia / Oceania / Middle East" },
+      { name: "Saudi Arabia", region: "Asia / Oceania / Middle East" }
+    ];
+
+    const originalRooms = [3,4,5,6,9,11,12,13,14,15,19,20,22,23,24,25,26,27,28,29,30,32,33,34,62,67,70,71,73,75,77,78,79,81];
+
+    let countries = [...originalCountries];
+    let rooms = [...originalRooms];
+    let pairings = [];
+    let rotation = 0;
+    let spinning = false;
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const resultEl = document.getElementById("result");
+    const roomResultEl = document.getElementById("roomResult");
+    const regionEl = document.getElementById("region");
+    const pairListEl = document.getElementById("pairList");
+    const countriesLeftEl = document.getElementById("countriesLeft");
+    const roomsLeftEl = document.getElementById("roomsLeft");
+
+    const colors = [
+      "#6b0f1a", "#111111", "#f6c85f", "#2f80ed", "#27ae60",
+      "#eb5757", "#9b51e0", "#f2994a", "#56ccf2", "#bb6bd9"
+    ];
+
+    function drawWheel() {
+      const size = canvas.width;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size * 0.47;
+
+      ctx.clearRect(0, 0, size, size);
+
+      if (countries.length === 0 || rooms.length === 0) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#6b0f1a";
+        ctx.font = "bold 46px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("Pairings Complete", cx, cy - 12);
+        ctx.font = "bold 28px Arial";
+        ctx.fillText("Reset to start again", cx, cy + 34);
+        return;
+      }
+
+      const slice = (Math.PI * 2) / countries.length;
+
+      for (let i = 0; i < countries.length; i++) {
+        const start = rotation + i * slice;
+        const end = start + slice;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.55)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = (colors[i % colors.length] === "#111111" || colors[i % colors.length] === "#6b0f1a") ? "#ffffff" : "#111111";
+        ctx.font = countries.length > 28 ? "bold 21px Arial" : "bold 26px Arial";
+        ctx.fillText(countries[i].name, radius - 24, 8);
+        ctx.restore();
+      }
+    }
+
+    function getWinnerIndex() {
+      const slice = (Math.PI * 2) / countries.length;
+      const pointerAngle = (Math.PI * 1.5 - rotation + Math.PI * 2) % (Math.PI * 2);
+      return Math.floor(pointerAngle / slice) % countries.length;
+    }
+
+    function randomRoomIndex() {
+      return Math.floor(Math.random() * rooms.length);
+    }
+
+    function updateStats() {
+      countriesLeftEl.textContent = countries.length;
+      roomsLeftEl.textContent = rooms.length;
+    }
+
+    function updatePairList() {
+      if (pairings.length === 0) {
+        pairListEl.innerHTML = '<div class="small">No pairings yet.</div>';
+        return;
+      }
+
+      pairListEl.innerHTML = pairings.map((pair, index) => `
+        <div class="pair">
+          <span>${index + 1}. ${pair.country}</span>
+          <span>Room ${pair.room}</span>
+        </div>
+      `).join("");
+    }
+
+    function spin() {
+      if (spinning || countries.length === 0 || rooms.length === 0) return;
+
+      spinning = true;
+      spinBtn.textContent = "SPINNING...";
+      const extraSpins = 8 + Math.random() * 5;
+      const randomAngle = Math.random() * Math.PI * 2;
+      const startRotation = rotation;
+      const endRotation = rotation + extraSpins * Math.PI * 2 + randomAngle;
+      const duration = 4300;
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 4);
+        rotation = startRotation + (endRotation - startRotation) * eased;
+        drawWheel();
+
+        if (t < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          rotation = rotation % (Math.PI * 2);
+
+          const winnerIndex = getWinnerIndex();
+          const roomIndex = randomRoomIndex();
+
+          const winner = countries[winnerIndex];
+          const room = rooms[roomIndex];
+
+          countries.splice(winnerIndex, 1);
+          rooms.splice(roomIndex, 1);
+
+          pairings.push({
+            country: winner.name,
+            region: winner.region,
+            room: room
+          });
+
+          resultEl.textContent = winner.name;
+          roomResultEl.textContent = "Room " + room;
+          regionEl.textContent = winner.region;
+
+          updateStats();
+          updatePairList();
+          drawWheel();
+
+          spinning = false;
+          spinBtn.textContent = "SPIN & PAIR";
+
+          if (countries.length === 0 || rooms.length === 0) {
+            spinBtn.textContent = "PAIRINGS COMPLETE";
+          }
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+
+    function exportCSV() {
+      if (pairings.length === 0) {
+        alert("No pairings to export yet. Spin the wheel first.");
+        return;
+      }
+
+      const headers = ["Number", "Country", "Region", "Room"];
+      const rows = pairings.map((pair, index) => [
+        index + 1,
+        pair.country,
+        pair.region,
+        "Room " + pair.room
+      ]);
+
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.setAttribute("href", url);
+      link.setAttribute("download", "global-games-country-room-pairings.csv");
+      link.style.display = "none";
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function resetWheel() {
+      countries = [...originalCountries];
+      rooms = [...originalRooms];
+      pairings = [];
+      rotation = 0;
+      spinning = false;
+      resultEl.textContent = "Ready?";
+      roomResultEl.textContent = "Room —";
+      regionEl.textContent = "Click spin to begin.";
+      spinBtn.textContent = "SPIN & PAIR";
+      updateStats();
+      updatePairList();
+      drawWheel();
+    }
+
+    spinBtn.addEventListener("click", spin);
+    resetBtn.addEventListener("click", resetWheel);
+    exportBtn.addEventListener("click", exportCSV);
+
+    updateStats();
+    updatePairList();
+    drawWheel();
+  </script>
+</body>
+</html>
